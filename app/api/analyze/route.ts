@@ -10,12 +10,32 @@ export async function POST(request: Request) {
   const input=(await request.json()) as AnalyzeInput;
   const task=input.agent==="distribution"?`分析待发布内容。受众：${input.audience||"未填写"}\n内容：${input.content}`:`拆解高表现内容并结合普通内容基线生成差异化建议。品牌要求：${input.brand||"未填写"}\n高表现内容：${input.content}\n普通内容：${input.baseline||"未填写"}`;
   const url=style==="responses"?`${base}/responses`:`${base}/chat/completions`;
-  const body=style==="responses"?{model,input:`${systemPrompt}\n\n${task}`,max_output_tokens:1400}:{model,messages:[{role:"system",content:systemPrompt},{role:"user",content:task}],response_format:{type:"json_object"},temperature:.35};
+  const body=style==="responses"?{
+    model,
+    input:[
+      {role:"system",content:[{type:"input_text",text:systemPrompt}]},
+      {role:"user",content:[{type:"input_text",text:task}]},
+    ],
+    max_output_tokens:1400,
+    stream:true,
+  }:{model,messages:[{role:"system",content:systemPrompt},{role:"user",content:task}],response_format:{type:"json_object"},temperature:.35};
   try{
     const response=await fetch(url,{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},body:JSON.stringify(body)});
     if(!response.ok) throw new Error(`模型接口返回 ${response.status}`);
-    const raw=await response.json() as any;
-    const text=style==="responses"?raw.output_text||raw.output?.flatMap((x:any)=>x.content||[]).find((x:any)=>x.type==="output_text")?.text:raw.choices?.[0]?.message?.content;
+    let text:string|undefined;
+    if(style==="responses"){
+      const stream=await response.text();
+      const events=stream.split(/\r?\n/).filter(line=>line.startsWith("data: ")).map(line=>line.slice(6)).filter(data=>data!=="[DONE]");
+      const payloads=events.flatMap(data=>{try{return [JSON.parse(data)]}catch{return []}});
+      text=payloads.filter((event:any)=>event.type==="response.output_text.delta").map((event:any)=>event.delta||"").join("");
+      if(!text){
+        const completed=payloads.find((event:any)=>event.type==="response.completed")?.response;
+        text=completed?.output_text||completed?.output?.flatMap((item:any)=>item.content||[]).find((item:any)=>item.type==="output_text")?.text;
+      }
+    }else{
+      const raw=await response.json() as any;
+      text=raw.choices?.[0]?.message?.content;
+    }
     if(!text) throw new Error("模型未返回可解析内容");
     return Response.json({mode:"ai",result:JSON.parse(text),model});
   }catch(error){return Response.json({mode:"mock",error:error instanceof Error?error.message:"模型调用失败"},{status:502})}
