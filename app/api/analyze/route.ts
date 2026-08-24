@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const style=process.env.AI_API_STYLE||"chat";
   if(!key) return Response.json({mode:"mock",error:"未配置模型 API，已使用本地规则模式"},{status:503});
   const input=(await request.json()) as AnalyzeInput;
-  const task=input.agent==="distribution"?`分析待发布内容。受众：${input.audience||"未填写"}\n内容：${input.content}`:`拆解高表现内容并结合普通内容基线生成差异化建议。品牌要求：${input.brand||"未填写"}\n高表现内容：${input.content}\n普通内容：${input.baseline||"未填写"}\n请在 recommendations 中输出 3 篇可直接继续编辑的完整中文二创稿，每篇 180-300 个汉字，必须包含：明确 Hook、2-3 个有信息量的正文段落、克制的结尾互动引导。三篇角度和结构必须不同；只能借鉴机制，不能近义改写原文。没有来源支持的事实、数字或效果不得补写，必要处用“【待核实】”标注。`;
+  const task=input.agent==="distribution"?`分析并直接重写待发布内容。受众：${input.audience||"未填写"}\n原内容：${input.content}\n请在 recommendations[0] 中输出一篇可直接编辑发布的完整优化稿，不能只给建议。必须清楚包含【标题】【Hook】【正文】【CTA】【标签】五部分，正文需有实质信息并保持原意；不得编造数据或事实，存疑处用“【待核实】”标注。其余 recommendations 可补充 2-3 条可执行优化动作。`:`拆解高表现内容并结合普通内容基线生成差异化建议。品牌要求：${input.brand||"未填写"}\n高表现内容：${input.content}\n普通内容：${input.baseline||"未填写"}\n请在 recommendations 中输出 3 篇可直接继续编辑的完整中文二创稿，每篇 180-300 个汉字，且每篇清楚包含【标题】【Hook】【正文】【CTA】【标签】五部分。三篇角度和结构必须不同；只能借鉴机制，不能近义改写原文。没有来源支持的事实、数字或效果不得补写，必要处用“【待核实】”标注。`;
   const url=style==="responses"?`${base}/responses`:`${base}/chat/completions`;
   const body=style==="responses"?{
     model,

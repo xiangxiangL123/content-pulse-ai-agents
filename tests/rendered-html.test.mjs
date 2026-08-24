@@ -13,6 +13,9 @@ test("ships the two-agent real-public-data workbench", async () => {
   assert.match(page, /爆款拆解与二次创作 Agent/);
   assert.match(page, /REAL PUBLIC DATA/);
   assert.match(page, /HUMAN REVIEW/);
+  assert.match(page, /3 条完整二创稿/);
+  assert.match(page, /优化后完整成稿/);
+  assert.match(page, /复制此稿/);
   assert.match(page, /localStorage/);
   assert.match(data, /Rowan Cheung/);
   assert.match(data, /https:\/\/x\.com\/rowancheung\/status\//);
