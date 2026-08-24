@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const style=process.env.AI_API_STYLE||"chat";
   if(!key) return Response.json({mode:"mock",error:"未配置模型 API，已使用本地规则模式"},{status:503});
   const input=(await request.json()) as AnalyzeInput;
-  const task=input.agent==="distribution"?`分析待发布内容。受众：${input.audience||"未填写"}\n内容：${input.content}`:`拆解高表现内容并结合普通内容基线生成差异化建议。品牌要求：${input.brand||"未填写"}\n高表现内容：${input.content}\n普通内容：${input.baseline||"未填写"}`;
+  const task=input.agent==="distribution"?`分析待发布内容。受众：${input.audience||"未填写"}\n内容：${input.content}`:`拆解高表现内容并结合普通内容基线生成差异化建议。品牌要求：${input.brand||"未填写"}\n高表现内容：${input.content}\n普通内容：${input.baseline||"未填写"}\n请在 recommendations 中输出 3 篇可直接继续编辑的完整中文二创稿，每篇 180-300 个汉字，必须包含：明确 Hook、2-3 个有信息量的正文段落、克制的结尾互动引导。三篇角度和结构必须不同；只能借鉴机制，不能近义改写原文。没有来源支持的事实、数字或效果不得补写，必要处用“【待核实】”标注。`;
   const url=style==="responses"?`${base}/responses`:`${base}/chat/completions`;
   const body=style==="responses"?{
     model,
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
       {role:"system",content:[{type:"input_text",text:systemPrompt}]},
       {role:"user",content:[{type:"input_text",text:task}]},
     ],
-    max_output_tokens:1400,
+    max_output_tokens:2600,
     stream:true,
   }:{model,messages:[{role:"system",content:systemPrompt},{role:"user",content:task}],response_format:{type:"json_object"},temperature:.35};
   try{
